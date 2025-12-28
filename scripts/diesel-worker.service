@@ -1,0 +1,17 @@
+[Unit]
+Description=Diesel Tally Worker Service
+After=network.target
+
+[Service]
+Type=simple
+User=diesel
+WorkingDirectory=/opt/diesel-tally-worker
+EnvironmentFile=/opt/diesel-tally-worker/.env
+ExecStart=/opt/diesel-tally-worker/worker
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

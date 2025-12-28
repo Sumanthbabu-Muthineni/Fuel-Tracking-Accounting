@@ -1,0 +1,46 @@
+# Binaries
+bin/
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+server-linux
+worker.exe
+bootstrap
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+CONFIG.md
+
+# Dependencies
+vendor/
+
+# IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Go workspace
+go.work
+go.work.sum
+
+# Build artifacts
+*.zip
+windows-deployment.zip
+lambda.zip
+
+# Deployment packages
+windows-deployment/
+production-ui/ui-server
+
+# AWS keys (never commit)
+*.pem

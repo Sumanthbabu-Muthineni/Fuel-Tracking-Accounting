@@ -1,0 +1,61 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Diesel Tracking Lambda Function
+
+Parameters:
+  PostgresHost:
+    Type: String
+    Description: RDS PostgreSQL endpoint
+  PostgresPassword:
+    Type: String
+    NoEcho: true
+    Description: PostgreSQL password
+  RedisHost:
+    Type: String
+    Description: ElastiCache Redis endpoint
+  ZohoWebhookToken:
+    Type: String
+    NoEcho: true
+    Description: Zoho webhook authentication token
+
+Resources:
+  DieselTrackingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: diesel-tracking-api
+      Runtime: provided.al2
+      Handler: bootstrap
+      CodeUri: .
+      MemorySize: 512
+      Timeout: 30
+      Environment:
+        Variables:
+          POSTGRES_HOST: !Ref PostgresHost
+          POSTGRES_PORT: "5432"
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: !Ref PostgresPassword
+          POSTGRES_DB: diesel_tracking
+          REDIS_HOST: !Ref RedisHost
+          REDIS_PORT: "6379"
+          REDIS_PASSWORD: ""
+          ZOHO_WEBHOOK_TOKEN: !Ref ZohoWebhookToken
+          ENVIRONMENT: production
+      Events:
+        Webhook:
+          Type: Api
+          Properties:
+            Path: /api/v1/webhook/diesel
+            Method: POST
+        Health:
+          Type: Api
+          Properties:
+            Path: /health
+            Method: GET
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub 'https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/'
+  WebhookUrl:
+    Description: Full webhook URL for Zoho Forms
+    Value: !Sub 'https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/api/v1/webhook/diesel'

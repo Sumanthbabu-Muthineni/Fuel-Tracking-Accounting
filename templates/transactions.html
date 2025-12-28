@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transactions - Diesel Tracking</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 { font-size: 1.5rem; font-weight: 600; }
+        .header p { font-size: 0.9rem; opacity: 0.8; margin-top: 0.25rem; }
+
+        .nav {
+            background: white;
+            padding: 0 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .nav ul { list-style: none; display: flex; gap: 2rem; }
+
+        .nav a {
+            display: block;
+            padding: 1rem 0;
+            text-decoration: none;
+            color: #666;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .nav a:hover, .nav a.active { color: #3498db; border-bottom-color: #3498db; }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+        .filters {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .filters label { font-weight: 500; margin-right: 0.5rem; }
+
+        .filters select, .filters button {
+            padding: 0.5rem 1rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.875rem;
+        }
+
+        .filters button {
+            background: #3498db;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .filters button:hover { background: #2980b9; }
+
+        .section {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .section-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #ecf0f1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .section-title { font-size: 1.25rem; font-weight: 600; color: #2c3e50; }
+
+        .table-container { overflow-x: auto; }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        th {
+            background: #f8f9fa;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #666;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td { padding: 1rem; border-bottom: 1px solid #ecf0f1; }
+
+        tr:hover { background: #f8f9fa; }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge.pending { background: #fff3cd; color: #856404; }
+        .badge.synced { background: #d4edda; color: #155724; }
+        .badge.failed { background: #f8d7da; color: #721c24; }
+        .badge.pending-tally { background: #fff3cd; color: #856404; }
+        .badge.inflow { background: #d1ecf1; color: #0c5460; }
+        .badge.outflow { background: #f8d7da; color: #721c24; }
+
+        .loading { text-align: center; padding: 3rem; color: #95a5a6; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Diesel Tracking System</h1>
+        <p>All Transactions</p>
+    </div>
+
+    <nav class="nav">
+        <ul>
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/dashboard/transactions" class="active">Transactions</a></li>
+            <li><a href="/dashboard/sync-logs">Sync Logs</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <div class="filters">
+            <label for="statusFilter">Filter by Status:</label>
+            <select id="statusFilter">
+                <option value="">All</option>
+                <option value="PENDING_TALLY">Pending</option>
+                <option value="SYNCED">Synced</option>
+                <option value="FAILED">Failed</option>
+            </select>
+
+            <button onclick="loadTransactions()">Apply Filter</button>
+            <button onclick="clearFilter()">Clear</button>
+        </div>
+
+        <div class="section">
+            <div class="section-header">
+                <h2 class="section-title">Transactions</h2>
+                <button class="filters button" onclick="loadTransactions()">Refresh</button>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Zoho ID</th>
+                            <th>Type</th>
+                            <th>Date & Time</th>
+                            <th>Quantity (L)</th>
+                            <th>Vendor</th>
+                            <th>Vehicle</th>
+                            <th>Driver</th>
+                            <th>Status</th>
+                            <th>Voucher No</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactions-tbody">
+                        <tr><td colspan="10" class="loading">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        async function loadTransactions() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const url = statusFilter
+                ? `/api/v1/transactions?status=${statusFilter}&limit=100`
+                : '/api/v1/transactions?limit=100';
+
+            try {
+                const response = await fetch(url);
+                const transactions = await response.json();
+
+                const tbody = document.getElementById('transactions-tbody');
+                if (transactions.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="10" class="loading">No transactions found</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = transactions.map(t => `
+                    <tr>
+                        <td><strong>${t.zoho_record_id}</strong></td>
+                        <td><span class="badge ${t.transaction_type.toLowerCase()}">${t.transaction_type}</span></td>
+                        <td>${formatDate(t.date_time)}</td>
+                        <td>${t.quantity_liters.toFixed(2)}</td>
+                        <td>${t.vendor_name || '-'}</td>
+                        <td>${t.vehicle_number || '-'}</td>
+                        <td>${t.driver_name || '-'}</td>
+                        <td><span class="badge ${t.status.toLowerCase().replace('_', '-')}">${t.status.replace('_', ' ')}</span></td>
+                        <td>${t.tally_voucher_no || '-'}</td>
+                        <td>${formatDate(t.created_at)}</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading transactions:', error);
+                document.getElementById('transactions-tbody').innerHTML =
+                    '<tr><td colspan="10" class="loading">Error loading transactions</td></tr>';
+            }
+        }
+
+        function clearFilter() {
+            document.getElementById('statusFilter').value = '';
+            loadTransactions();
+        }
+
+        // Initial load
+        loadTransactions();
+
+        // Auto-refresh every 10 seconds
+        setInterval(loadTransactions, 10000);
+    </script>
+</body>
+</html>

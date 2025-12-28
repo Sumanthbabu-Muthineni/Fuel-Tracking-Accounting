@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diesel Tracking - Admin Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-top: 0.25rem;
+        }
+
+        .nav {
+            background: white;
+            padding: 0 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .nav ul {
+            list-style: none;
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav a {
+            display: block;
+            padding: 1rem 0;
+            text-decoration: none;
+            color: #666;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .nav a:hover, .nav a.active {
+            color: #3498db;
+            border-bottom-color: #3498db;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border-left: 4px solid;
+        }
+
+        .stat-card.total { border-left-color: #3498db; }
+        .stat-card.pending { border-left-color: #f39c12; }
+        .stat-card.synced { border-left-color: #27ae60; }
+        .stat-card.failed { border-left-color: #e74c3c; }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .stat-sub {
+            font-size: 0.875rem;
+            color: #95a5a6;
+            margin-top: 0.5rem;
+        }
+
+        .section {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-bottom: 2rem;
+        }
+
+        .section-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #f8f9fa;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #666;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge.pending { background: #fff3cd; color: #856404; }
+        .badge.synced { background: #d4edda; color: #155724; }
+        .badge.failed { background: #f8d7da; color: #721c24; }
+        .badge.inflow { background: #d1ecf1; color: #0c5460; }
+        .badge.outflow { background: #f8d7da; color: #721c24; }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #95a5a6;
+        }
+
+        .refresh-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .refresh-btn:hover {
+            background: #2980b9;
+        }
+
+        .section-header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Diesel Tracking System</h1>
+        <p>Admin Dashboard - Real-time Monitoring</p>
+    </div>
+
+    <nav class="nav">
+        <ul>
+            <li><a href="/" class="active">Dashboard</a></li>
+            <li><a href="/dashboard/transactions">Transactions</a></li>
+            <li><a href="/dashboard/sync-logs">Sync Logs</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <div class="stats-grid" id="stats-grid">
+            <div class="stat-card total">
+                <div class="stat-label">Total Transactions</div>
+                <div class="stat-value" id="total-transactions">-</div>
+                <div class="stat-sub" id="total-liters">- liters total</div>
+            </div>
+
+            <div class="stat-card pending">
+                <div class="stat-label">Pending Sync</div>
+                <div class="stat-value" id="pending-transactions">-</div>
+                <div class="stat-sub">Waiting for Tally</div>
+            </div>
+
+            <div class="stat-card synced">
+                <div class="stat-label">Synced</div>
+                <div class="stat-value" id="synced-transactions">-</div>
+                <div class="stat-sub" id="success-rate">-% success rate</div>
+            </div>
+
+            <div class="stat-card failed">
+                <div class="stat-label">Failed</div>
+                <div class="stat-value" id="failed-transactions">-</div>
+                <div class="stat-sub">Requires attention</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header section-header-flex">
+                <h2 class="section-title">Recent Transactions</h2>
+                <button class="refresh-btn" onclick="loadRecentTransactions()">Refresh</button>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Zoho ID</th>
+                            <th>Type</th>
+                            <th>Date & Time</th>
+                            <th>Quantity (L)</th>
+                            <th>Vendor/Driver</th>
+                            <th>Status</th>
+                            <th>Voucher No</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recent-transactions">
+                        <tr><td colspan="7" class="loading">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header section-header-flex">
+                <h2 class="section-title">Recent Sync Logs</h2>
+                <button class="refresh-btn" onclick="loadSyncLogs()">Refresh</button>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Zoho ID</th>
+                            <th>Status</th>
+                            <th>Retry Count</th>
+                            <th>Error Message</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sync-logs">
+                        <tr><td colspan="5" class="loading">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Auto-refresh every 5 seconds
+        let refreshInterval;
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/v1/stats');
+                const stats = await response.json();
+
+                document.getElementById('total-transactions').textContent = stats.total_transactions;
+                document.getElementById('pending-transactions').textContent = stats.pending_transactions;
+                document.getElementById('synced-transactions').textContent = stats.synced_transactions;
+                document.getElementById('failed-transactions').textContent = stats.failed_transactions;
+                document.getElementById('total-liters').textContent = `${stats.total_liters.toFixed(2)} liters total`;
+                document.getElementById('success-rate').textContent = `${stats.success_rate.toFixed(1)}% success rate`;
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        async function loadRecentTransactions() {
+            try {
+                const response = await fetch('/api/v1/transactions?limit=10');
+                const transactions = await response.json();
+
+                const tbody = document.getElementById('recent-transactions');
+                if (transactions.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="loading">No transactions yet</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = transactions.map(t => `
+                    <tr>
+                        <td><strong>${t.zoho_record_id}</strong></td>
+                        <td><span class="badge ${t.transaction_type.toLowerCase()}">${t.transaction_type}</span></td>
+                        <td>${formatDate(t.date_time)}</td>
+                        <td>${t.quantity_liters.toFixed(2)}</td>
+                        <td>${t.vendor_name || t.driver_name || '-'}</td>
+                        <td><span class="badge ${t.status.toLowerCase().replace('_', '-')}">${t.status}</span></td>
+                        <td>${t.tally_voucher_no || '-'}</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading transactions:', error);
+                document.getElementById('recent-transactions').innerHTML =
+                    '<tr><td colspan="7" class="loading">Error loading transactions</td></tr>';
+            }
+        }
+
+        async function loadSyncLogs() {
+            try {
+                const response = await fetch('/api/v1/sync-logs?limit=10');
+                const logs = await response.json();
+
+                const tbody = document.getElementById('sync-logs');
+                if (logs.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="loading">No sync logs yet</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = logs.map(log => `
+                    <tr>
+                        <td><strong>${log.zoho_record_id}</strong></td>
+                        <td><span class="badge ${log.status.toLowerCase()}">${log.status}</span></td>
+                        <td>${log.retry_count}</td>
+                        <td>${log.error_message || '-'}</td>
+                        <td>${formatDate(log.attempt_timestamp)}</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading sync logs:', error);
+                document.getElementById('sync-logs').innerHTML =
+                    '<tr><td colspan="5" class="loading">Error loading sync logs</td></tr>';
+            }
+        }
+
+        function refreshAll() {
+            loadStats();
+            loadRecentTransactions();
+            loadSyncLogs();
+        }
+
+        // Initial load
+        refreshAll();
+
+        // Auto-refresh every 5 seconds
+        refreshInterval = setInterval(refreshAll, 5000);
+    </script>
+</body>
+</html>

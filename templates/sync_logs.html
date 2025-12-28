@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sync Logs - Diesel Tracking</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 { font-size: 1.5rem; font-weight: 600; }
+        .header p { font-size: 0.9rem; opacity: 0.8; margin-top: 0.25rem; }
+
+        .nav {
+            background: white;
+            padding: 0 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .nav ul { list-style: none; display: flex; gap: 2rem; }
+
+        .nav a {
+            display: block;
+            padding: 1rem 0;
+            text-decoration: none;
+            color: #666;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .nav a:hover, .nav a.active { color: #3498db; border-bottom-color: #3498db; }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+        .section {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .section-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #ecf0f1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .section-title { font-size: 1.25rem; font-weight: 600; color: #2c3e50; }
+
+        .refresh-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .refresh-btn:hover { background: #2980b9; }
+
+        .table-container { overflow-x: auto; }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        th {
+            background: #f8f9fa;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #666;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td { padding: 1rem; border-bottom: 1px solid #ecf0f1; }
+
+        tr:hover { background: #f8f9fa; }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge.success { background: #d4edda; color: #155724; }
+        .badge.error { background: #f8d7da; color: #721c24; }
+
+        .error-msg {
+            max-width: 300px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #e74c3c;
+            font-size: 0.875rem;
+        }
+
+        .loading { text-align: center; padding: 3rem; color: #95a5a6; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Diesel Tracking System</h1>
+        <p>Sync Logs - Audit Trail</p>
+    </div>
+
+    <nav class="nav">
+        <ul>
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/dashboard/transactions">Transactions</a></li>
+            <li><a href="/dashboard/sync-logs" class="active">Sync Logs</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <div class="section">
+            <div class="section-header">
+                <h2 class="section-title">Tally Sync Logs</h2>
+                <button class="refresh-btn" onclick="loadSyncLogs()">Refresh</button>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Log ID</th>
+                            <th>Zoho Record ID</th>
+                            <th>Status</th>
+                            <th>Retry Count</th>
+                            <th>Error Message</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sync-logs-tbody">
+                        <tr><td colspan="6" class="loading">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+
+        async function loadSyncLogs() {
+            try {
+                const response = await fetch('/api/v1/sync-logs?limit=100');
+                const logs = await response.json();
+
+                const tbody = document.getElementById('sync-logs-tbody');
+                if (logs.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="loading">No sync logs yet</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = logs.map(log => `
+                    <tr>
+                        <td><strong>#${log.id}</strong></td>
+                        <td><strong>${log.zoho_record_id}</strong></td>
+                        <td><span class="badge ${log.status.toLowerCase()}">${log.status}</span></td>
+                        <td>${log.retry_count}</td>
+                        <td><div class="error-msg" title="${log.error_message || ''}">${log.error_message || '-'}</div></td>
+                        <td>${formatDate(log.attempt_timestamp)}</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading sync logs:', error);
+                document.getElementById('sync-logs-tbody').innerHTML =
+                    '<tr><td colspan="6" class="loading">Error loading sync logs</td></tr>';
+            }
+        }
+
+        // Initial load
+        loadSyncLogs();
+
+        // Auto-refresh every 5 seconds
+        setInterval(loadSyncLogs, 5000);
+    </script>
+</body>
+</html>
